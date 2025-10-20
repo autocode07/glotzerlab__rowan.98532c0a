@@ -430,13 +430,30 @@ def is_unit(q):
 
         rowan.is_unit([10, 0, 0, 0])
    """
-    return np.allclose(norm(q), 1)
+    q = np.asarray(q)
+    norms = norm(q)
+    return np.allclose(norms, 1.0)
 
 
-def _validate_unit(q, msg="Arguments must be unit quaternions"):
+def _validate_unit(q, msg='Arguments must be unit quaternions'):
     """Simple helper function to ensure that all quaternions in q are unit."""
-    if not is_unit(q):
-        raise ValueError(msg)
+    import numpy as np
+    
+    # Convert to numpy array if not already
+    q = np.asarray(q)
+    
+    # Calculate the norm (magnitude) of each quaternion
+    # For quaternion [w, x, y, z], norm = sqrt(w² + x² + y² + z²)
+    if q.ndim == 1:
+        # Single quaternion
+        norm = np.sqrt(np.sum(q**2))
+        if not np.isclose(norm, 1.0, rtol=1e-10, atol=1e-10):
+            raise ValueError(msg)
+    else:
+        # Array of quaternions
+        norms = np.sqrt(np.sum(q**2, axis=-1))
+        if not np.allclose(norms, 1.0, rtol=1e-10, atol=1e-10):
+            raise ValueError(msg)
 
 
 def from_mirror_plane(x, y, z):
