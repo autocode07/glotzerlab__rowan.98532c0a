@@ -619,10 +619,6 @@ def from_euler(alpha, beta, gamma, convention='zyx',
 
     convention = convention.lower()
 
-    if len(convention) > 3 or (set(convention) - set('xyz')):
-        raise ValueError("All acceptable conventions must be 3 \
-character strings composed only of x, y, and z")
-
     basis_axes = {
         'x': np.array([1, 0, 0]),
         'y': np.array([0, 1, 0]),
