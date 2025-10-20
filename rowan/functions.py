@@ -440,7 +440,7 @@ def _validate_unit(q, msg="Arguments must be unit quaternions"):
 
 
 def from_mirror_plane(x, y, z):
-    R"""Generate quaternions from mirror plane equations.
+    """Generate quaternions from mirror plane equations.
 
     Reflection quaternions can be constructed from the form
     :math:`(0, x, y, z)`, *i.e.* with zero real component. The vector
@@ -459,13 +459,20 @@ def from_mirror_plane(x, y, z):
 
         quat_ref = rowan.from_mirror_plane(*(1, 2, 3))
     """
+    x = np.asarray(x)
+    y = np.asarray(y)
+    z = np.asarray(z)
+    
+    # Broadcast all inputs to the same shape
     x, y, z = np.broadcast_arrays(x, y, z)
+    
+    # Create quaternion array with zero real component and (x, y, z) as vector part
     q = np.empty(x.shape + (4,))
-    q[..., 0] = 0
-    q[..., 1] = x
-    q[..., 2] = y
-    q[..., 3] = z
-
+    q[..., 0] = 0  # Real component is zero for reflection quaternions
+    q[..., 1] = x  # i component
+    q[..., 2] = y  # j component
+    q[..., 3] = z  # k component
+    
     return q
 
 
