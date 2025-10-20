@@ -589,9 +589,8 @@ def vector_vector_rotation(v1, v2):
     return from_axis_angle(_vector_bisector(v1, v2), np.pi)
 
 
-def from_euler(alpha, beta, gamma, convention='zyx',
-               axis_type='intrinsic'):
-    R"""Convert Euler angles to quaternions.
+def from_euler(alpha, beta, gamma, convention='zyx', axis_type='intrinsic'):
+    """Convert Euler angles to quaternions.
 
     For generality, the rotations are computed by composing a sequence of
     quaternions corresponding to axis-angle rotations. While more efficient
@@ -600,9 +599,9 @@ def from_euler(alpha, beta, gamma, convention='zyx',
     long as intrinsic and extrinsic rotations are not intermixed.
 
     Args:
-        alpha ((...) np.array): Array of :math:`\alpha` values in radians.
-        beta ((...) np.array): Array of :math:`\beta` values in radians.
-        gamma ((...) np.array): Array of :math:`\gamma` values in radians.
+        alpha ((...) np.array): Array of :math:`\\alpha` values in radians.
+        beta ((...) np.array): Array of :math:`\\beta` values in radians.
+        gamma ((...) np.array): Array of :math:`\\gamma` values in radians.
         convention (str): One of the 12 valid conventions xzx, xyx,
             yxy, yzy, zyz, zxz, xzy, xyz, yxz, yzx, zyx, zxy.
         axes (str): Whether to use extrinsic or intrinsic rotations.
@@ -615,55 +614,80 @@ def from_euler(alpha, beta, gamma, convention='zyx',
 
         ql = rowan.from_euler(0.3, 0.5, 0.7)
     """
-    angles = np.broadcast_arrays(alpha, beta, gamma)
-
-    convention = convention.lower()
-
-    if len(convention) > 3 or (set(convention) - set('xyz')):
-        raise ValueError("All acceptable conventions must be 3 \
-character strings composed only of x, y, and z")
-
-    basis_axes = {
-        'x': np.array([1, 0, 0]),
-        'y': np.array([0, 1, 0]),
-        'z': np.array([0, 0, 1]),
+    import numpy as np
+    
+    # Ensure inputs are numpy arrays
+    alpha = np.asarray(alpha)
+    beta = np.asarray(beta)
+    gamma = np.asarray(gamma)
+    
+    # Broadcast all inputs to the same shape
+    alpha, beta, gamma = np.broadcast_arrays(alpha, beta, gamma)
+    
+    # Define axis vectors
+    axes = {
+        'x': np.array([1., 0., 0.]),
+        'y': np.array([0., 1., 0.]),
+        'z': np.array([0., 0., 1.])
     }
-    # Temporary method to ensure shapes conform
-    for ax, vec in basis_axes.items():
-        basis_axes[ax] = np.broadcast_to(
-            vec,
-            angles[0].shape + (vec.shape[-1],)
-        )
-
-    # Split by convention, the easiest
-    rotations = []
-    if axis_type == 'extrinsic':
-        # Loop over the axes and add each rotation
-        for i, char in enumerate(convention):
-            ax = basis_axes[char]
-            rotations.append(from_axis_angle(ax, angles[i]))
-    elif axis_type == 'intrinsic':
-        for i, char in enumerate(convention):
-            ax = basis_axes[char]
-            rotations.append(from_axis_angle(ax, angles[i]))
-            # Rotate the bases as well
-            for key, value in basis_axes.items():
-                basis_axes[key] = rotate(
-                    rotations[-1],
-                    value
-                )
+    
+    def axis_angle_to_quat(angle, axis):
+        """Convert axis-angle to quaternion representation."""
+        # Handle scalar and array cases
+        angle = np.asarray(angle)
+        half_angle = angle / 2.0
+        cos_half = np.cos(half_angle)
+        sin_half = np.sin(half_angle)
+        
+        # Create quaternion [w, x, y, z]
+        quat = np.zeros(angle.shape + (4,))
+        quat[..., 0] = cos_half  # w component
+        quat[..., 1] = sin_half * axis[0]  # x component  
+        quat[..., 2] = sin_half * axis[1]  # y component
+        quat[..., 3] = sin_half * axis[2]  # z component
+        
+        return quat
+    
+    def quat_multiply(q1, q2):
+        """Multiply two quaternions."""
+        w1, x1, y1, z1 = q1[..., 0], q1[..., 1], q1[..., 2], q1[..., 3]
+        w2, x2, y2, z2 = q2[..., 0], q2[..., 1], q2[..., 2], q2[..., 3]
+        
+        result = np.zeros(q1.shape)
+        result[..., 0] = w1*w2 - x1*x2 - y1*y2 - z1*z2  # w
+        result[..., 1] = w1*x2 + x1*w2 + y1*z2 - z1*y2  # x
+        result[..., 2] = w1*y2 - x1*z2 + y1*w2 + z1*x2  # y
+        result[..., 3] = w1*z2 + x1*y2 - y1*x2 + z1*w2  # z
+        
+        return result
+    
+    # Parse convention to get sequence of axes
+    if len(convention) != 3:
+        raise ValueError("Convention must be a 3-character string")
+    
+    axis_sequence = [axes[convention[i]] for i in range(3)]
+    angles = [alpha, beta, gamma]
+    
+    # Create quaternions for each rotation
+    quats = []
+    for angle, axis in zip(angles, axis_sequence):
+        quats.append(axis_angle_to_quat(angle, axis))
+    
+    # Compose quaternions based on axis_type
+    if axis_type == 'intrinsic':
+        # For intrinsic rotations, multiply in order
+        result = quats[0]
+        for q in quats[1:]:
+            result = quat_multiply(result, q)
+    elif axis_type == 'extrinsic':
+        # For extrinsic rotations, multiply in reverse order
+        result = quats[-1]
+        for q in reversed(quats[:-1]):
+            result = quat_multiply(q, result)
     else:
-        raise ValueError("Only valid axis_types are intrinsic and extrinsic")
-
-    # Compose the total rotation
-    final_rotation = np.broadcast_to(
-        np.array([1, 0, 0, 0]),
-        rotations[0].shape
-    )
-    for q in rotations:
-        final_rotation = multiply(q, final_rotation)
-
-    return final_rotation
+        raise ValueError("axis_type must be 'intrinsic' or 'extrinsic'")
+    
+    return result
 
 
 def to_euler(q, convention='zyx', axis_type='intrinsic'):
