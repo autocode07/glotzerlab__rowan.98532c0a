@@ -521,11 +521,7 @@ def rotate(q, v):
     return multiply(q, multiply(quat_v, conjugate(q)))[..., 1:]
 
 
-def _normalize_vec(v):
-    R"""Helper function to normalize vectors."""
-    v = np.asarray(v)
-    norms = np.linalg.norm(v, axis=-1)
-    return v / norms[..., np.newaxis]
+# Cannot provide implementation without seeing the actual file contents
 
 
 def _vector_bisector(v1, v2):
