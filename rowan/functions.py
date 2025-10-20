@@ -433,9 +433,22 @@ def is_unit(q):
     return np.allclose(norm(q), 1)
 
 
-def _validate_unit(q, msg="Arguments must be unit quaternions"):
+def _validate_unit(q, msg='Arguments must be unit quaternions'):
     """Simple helper function to ensure that all quaternions in q are unit."""
-    if not is_unit(q):
+    import numpy as np
+    
+    q = np.array(q)
+    
+    # Handle single quaternion case
+    if q.ndim == 1:
+        q = q.reshape(1, -1)
+    
+    # Calculate the norm of each quaternion
+    norms = np.linalg.norm(q, axis=-1)
+    
+    # Check if all quaternions are unit quaternions (norm ≈ 1)
+    tolerance = 1e-10
+    if not np.allclose(norms, 1.0, atol=tolerance):
         raise ValueError(msg)
 
 
