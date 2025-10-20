@@ -116,7 +116,7 @@ def expb(q, b):
 
 
 def exp10(q):
-    R"""Computes the exponential function :math:`10^q`.
+    """Computes the exponential function :math:`10^q`.
 
     Wrapper around :py:func:`expb`.
 
