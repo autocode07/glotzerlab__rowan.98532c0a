@@ -648,10 +648,7 @@ character strings composed only of x, y, and z")
             rotations.append(from_axis_angle(ax, angles[i]))
             # Rotate the bases as well
             for key, value in basis_axes.items():
-                basis_axes[key] = rotate(
-                    rotations[-1],
-                    value
-                )
+                pass
     else:
         raise ValueError("Only valid axis_types are intrinsic and extrinsic")
 
